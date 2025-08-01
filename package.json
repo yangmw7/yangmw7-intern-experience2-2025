@@ -1,0 +1,33 @@
+{
+  "name": "sqlite-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP Server with SQLite database support",
+  "main": "build/index.js",
+  "type": "module",
+  "bin": {
+    "sqlite-mcp": "./build/index.js"
+  },
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\"",
+    "dev": "tsc && node build/index.js",
+    "docker:build": "docker build -t sqlite-mcp-server .",
+    "docker:run": "docker run -p 3000:3000 -v ./data:/app/data sqlite-mcp-server"
+  },
+  "keywords": [
+    "mcp",
+    "sqlite",
+    "database"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.4.0",
+    "mariadb": "^3.4.5",
+    "mysql2": "^3.6.5",
+    "zod": "^3.23.8"
+  }
+}

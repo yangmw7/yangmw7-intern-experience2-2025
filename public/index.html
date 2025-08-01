@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobMap 챗봇</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1400px;
+      height: 90vh;
+      display: flex;
+      gap: 20px;
+    }
+
+    /* 사이드바 스타일 */
+    .sidebar {
+      width: 300px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .sidebar-header h2 {
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+    }
+
+    .new-chat-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 15px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .new-chat-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .chat-history {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .chat-history h3 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 1rem;
+    }
+
+    .chat-item {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .chat-item:hover {
+      background: #e3f2fd;
+      border-color: #2196f3;
+      transform: translateX(5px);
+    }
+
+    .chat-item.active {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      border-color: #4facfe;
+    }
+
+    .chat-item-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chat-item-preview {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chat-item-time {
+      font-size: 0.7rem;
+      opacity: 0.6;
+      margin-top: 5px;
+    }
+
+    .delete-chat-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255, 0, 0, 0.2);
+      border: none;
+      color: #ff4757;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+    }
+
+    .chat-item:hover .delete-chat-btn {
+      display: flex;
+    }
+
+    .delete-chat-btn:hover {
+      background: #ff4757;
+      color: white;
+    }
+
+    /* 메인 채팅 컨테이너 */
+    .chat-container {
+      flex: 1;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .chat-header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .chat-header p {
+      opacity: 0.9;
+      font-size: 0.9rem;
+    }
+
+    .connection-status {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff4757;
+      animation: pulse 2s infinite;
+    }
+
+    .status-dot.connected {
+      background: #2ed573;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      background: #f8f9fa;
+    }
+
+    .message {
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      flex-direction: row-reverse;
+    }
+
+    .message-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .message.user .message-avatar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .message.bot .message-avatar {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+    }
+
+    .message.system .message-avatar {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+      color: white;
+    }
+
+    .message-content {
+      max-width: 70%;
+      padding: 15px 20px;
+      border-radius: 20px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .message.user .message-content {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-bottom-right-radius: 5px;
+    }
+
+    .message.bot .message-content {
+      background: white;
+      color: #333;
+      border: 1px solid #e9ecef;
+      border-bottom-left-radius: 5px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .message.system .message-content {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ffcdd2;
+      border-bottom-left-radius: 5px;
+    }
+
+    .message-time {
+      font-size: 0.75rem;
+      color: #6c757d;
+      margin-top: 5px;
+    }
+
+    .tool-info {
+      background: #e3f2fd;
+      border: 1px solid #2196f3;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #1976d2;
+    }
+
+    .chat-input-container {
+      padding: 20px;
+      background: white;
+      border-top: 1px solid #e9ecef;
+    }
+
+    .chat-input {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .input-field {
+      flex: 1;
+      border: 2px solid #e9ecef;
+      border-radius: 25px;
+      padding: 15px 20px;
+      font-size: 1rem;
+      outline: none;
+      transition: all 0.3s ease;
+      resize: none;
+      min-height: 20px;
+      max-height: 120px;
+      font-family: inherit;
+    }
+
+    .input-field:focus {
+      border-color: #4facfe;
+      box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+    }
+
+    .send-button {
+      width: 50px;
+      height: 50px;
+      border: none;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+    }
+
+    .send-button:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+    }
+
+    .send-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 개선된 타이핑 표시기 */
+    .thinking-indicator {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 20px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .thinking-indicator.show {
+      display: flex;
+    }
+
+    .thinking-content {
+      background: white;
+      border: 1px solid #e9ecef;
+      border-radius: 20px;
+      border-bottom-left-radius: 5px;
+      padding: 15px 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .thinking-text {
+      color: #6c757d;
+      font-style: italic;
+    }
+
+    .thinking-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .thinking-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4facfe;
+      animation: thinking 1.4s infinite ease-in-out;
+    }
+
+    .thinking-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .thinking-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes thinking {
+      0%, 80%, 100% {
+        transform: scale(0.8);
+        opacity: 0.5;
+      }
+      40% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .welcome-message {
+      text-align: center;
+      padding: 40px 20px;
+      color: #6c757d;
+    }
+
+    .welcome-message h2 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .example-questions {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .example-question {
+      background: white;
+      border: 1px solid #e9ecef;
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .example-question:hover {
+      background: #4facfe;
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .error-message {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ffcdd2;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    /* 스크롤바 스타일 */
+    .chat-messages::-webkit-scrollbar,
+    .chat-history::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-messages::-webkit-scrollbar-track,
+    .chat-history::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb,
+    .chat-history::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 10px;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb:hover,
+    .chat-history::-webkit-scrollbar-thumb:hover {
+      background: #a8a8a8;
+    }
+
+    /* 반응형 디자인 */
+    @media (max-width: 1024px) {
+      .app-container {
+        flex-direction: column;
+        height: 100vh;
+        gap: 0;
+      }
+
+      .sidebar {
+        width: 100%;
+        height: 200px;
+        border-radius: 0;
+      }
+
+      .chat-container {
+        flex: 1;
+        border-radius: 0;
+      }
+
+      .chat-history {
+        padding: 10px;
+      }
+
+      .chat-item {
+        display: inline-block;
+        width: 200px;
+        margin-right: 10px;
+        margin-bottom: 5px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .message-content {
+        max-width: 85%;
+      }
+
+      .connection-status {
+        position: static;
+        justify-content: center;
+        margin-top: 10px;
+      }
+
+      .chat-header {
+        padding: 15px;
+      }
+
+      .example-questions {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .sidebar {
+        height: 150px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <!-- 사이드바 -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>💬 채팅 목록</h2>
+      <button class="new-chat-btn" onclick="startNewChat()">
+        <span>➕</span>
+        새 채팅 시작
+      </button>
+    </div>
+    <div class="chat-history">
+      <h3>최근 채팅</h3>
+      <div id="chatHistoryList">
+        <!-- 채팅 기록이 여기에 추가됩니다 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 채팅 컨테이너 -->
+  <div class="chat-container">
+    <div class="chat-header">
+      <h1>🔍 JobMap 챗봇</h1>
+      <p>직무 정보에 대해 무엇이든 물어보세요!</p>
+      <div class="connection-status">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">연결 확인 중...</span>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="welcome-message">
+        <h2>안녕하세요! 👋</h2>
+        <p>JobMap 데이터베이스에 대해 궁금한 것이 있으시면 언제든 물어보세요.</p>
+        <div class="example-questions">
+          <div class="example-question" onclick="sendExampleQuestion('모든 직무 정보를 보여주세요')">모든 직무 정보 보기</div>
+          <div class="example-question" onclick="sendExampleQuestion('VOC 관련 시험이 있나요?')">VOC 관련 시험 찾기</div>
+          <div class="example-question" onclick="sendExampleQuestion('새로운 직무를 추가하고 싶어요')">새 직무 추가</div>
+          <div class="example-question" onclick="sendExampleQuestion('카테고리별로 정리해주세요')">카테고리별 정리</div>
+        </div>
+      </div>
+
+      <div class="thinking-indicator" id="thinkingIndicator">
+        <div class="message-avatar">
+          🤖
+        </div>
+        <div class="thinking-content">
+          <span class="thinking-text">생각하고 있습니다</span>
+          <div class="thinking-dots">
+            <div class="thinking-dot"></div>
+            <div class="thinking-dot"></div>
+            <div class="thinking-dot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-container">
+      <div class="chat-input">
+        <textarea
+                class="input-field"
+                id="messageInput"
+                placeholder="메시지를 입력하세요..."
+                rows="1"
+                onkeydown="handleKeyDown(event)"
+                oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-button" id="sendButton" onclick="sendMessage()">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22,2 15,22 11,13 2,9"></polygon>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_BASE_URL = 'http://localhost:3001';
+  let currentSessionId = 'session_' + Date.now();
+  let isConnected = false;
+  let chatHistory = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+  let currentChatIndex = -1;
+
+  // DOM 요소들
+  const chatMessages = document.getElementById('chatMessages');
+  const messageInput = document.getElementById('messageInput');
+  const sendButton = document.getElementById('sendButton');
+  const thinkingIndicator = document.getElementById('thinkingIndicator');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const chatHistoryList = document.getElementById('chatHistoryList');
+
+  // 페이지 로드 시 초기화
+  document.addEventListener('DOMContentLoaded', function() {
+    checkConnection();
+    connectToMCP();
+    loadChatHistory();
+    messageInput.focus();
+  });
+
+  // 연결 상태 확인
+  async function checkConnection() {
+    try {
+      const response = await fetch(API_BASE_URL + '/health');
+      const data = await response.json();
+
+      isConnected = data.connected;
+      updateConnectionStatus(isConnected);
+    } catch (error) {
+      console.error('연결 상태 확인 오류:', error);
+      updateConnectionStatus(false);
+    }
+  }
+
+  // MCP 서버에 연결
+  async function connectToMCP() {
+    try {
+      const response = await fetch(API_BASE_URL + '/connect', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          serverPath: './build/index.js'
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('MCP 연결 성공:', data);
+        isConnected = true;
+        updateConnectionStatus(true);
+      } else {
+        throw new Error('MCP 연결 실패');
+      }
+    } catch (error) {
+      console.error('MCP 연결 오류:', error);
+      updateConnectionStatus(false);
+      addMessage('system', '⚠️ MCP 서버 연결에 실패했습니다. 서버가 실행 중인지 확인해주세요.');
+    }
+  }
+
+  // 연결 상태 업데이트
+  function updateConnectionStatus(connected) {
+    if (connected) {
+      statusDot.classList.add('connected');
+      statusText.textContent = '연결됨';
+    } else {
+      statusDot.classList.remove('connected');
+      statusText.textContent = '연결 안됨';
+    }
+  }
+
+  // 새 채팅 시작
+  function startNewChat() {
+    // 현재 채팅이 있으면 저장
+    if (currentChatIndex >= 0 && getCurrentMessages().length > 0) {
+      saveChatHistory();
+    }
+
+    // 새 채팅 생성
+    currentSessionId = 'session_' + Date.now();
+    currentChatIndex = -1;
+
+    // 채팅 메시지 초기화
+    resetChatMessages();
+
+    // 활성 채팅 표시 제거
+    document.querySelectorAll('.chat-item').forEach(function(item) {
+      item.classList.remove('active');
+    });
+
+    messageInput.focus();
+  }
+
+  // 채팅 메시지 초기화
+  function resetChatMessages() {
+    const welcomeHTML = '<div class="welcome-message">' +
+            '<h2>안녕하세요! 👋</h2>' +
+            '<p>JobMap 데이터베이스에 대해 궁금한 것이 있으시면 언제든 물어보세요.</p>' +
+            '<div class="example-questions">' +
+            '<div class="example-question" onclick="sendExampleQuestion(\'모든 직무 정보를 보여주세요\')">모든 직무 정보 보기</div>' +
+            '<div class="example-question" onclick="sendExampleQuestion(\'VOC 관련 시험이 있나요?\')">VOC 관련 시험 찾기</div>' +
+            '<div class="example-question" onclick="sendExampleQuestion(\'새로운 직무를 추가하고 싶어요\')">새 직무 추가</div>' +
+            '<div class="example-question" onclick="sendExampleQuestion(\'카테고리별로 정리해주세요\')">카테고리별 정리</div>' +
+            '</div>' +
+            '</div>';
+
+    const thinkingHTML = '<div class="thinking-indicator" id="thinkingIndicator">' +
+            '<div class="message-avatar">🤖</div>' +
+            '<div class="thinking-content">' +
+            '<span class="thinking-text">생각하고 있습니다</span>' +
+            '<div class="thinking-dots">' +
+            '<div class="thinking-dot"></div>' +
+            '<div class="thinking-dot"></div>' +
+            '<div class="thinking-dot"></div>' +
+            '</div>' +
+            '</div>' +
+            '</div>';
+
+    chatMessages.innerHTML = welcomeHTML + thinkingHTML;
+  }
+
+  // 현재 메시지들 가져오기
+  function getCurrentMessages() {
+    return Array.from(chatMessages.querySelectorAll('.message')).map(function(msgEl) {
+      const content = msgEl.querySelector('.message-content').textContent
+              .replace(/🔧 사용된 도구:.*/, '')
+              .replace(/오류 세부정보:.*/, '')
+              .trim();
+
+      return {
+        type: msgEl.classList.contains('user') ? 'user' :
+                msgEl.classList.contains('system') ? 'system' : 'bot',
+        content: content,
+        toolUsed: msgEl.querySelector('.tool-info') ?
+                msgEl.querySelector('.tool-info').textContent.replace('🔧 사용된 도구: ', '') : null,
+        error: msgEl.querySelector('.error-message') ?
+                msgEl.querySelector('.error-message').textContent.replace('오류 세부정보: ', '') : null
+      };
+    });
+  }
+
+  // 채팅 기록 불러오기
+  function loadChatHistory() {
+    chatHistoryList.innerHTML = '';
+
+    if (chatHistory.length === 0) {
+      chatHistoryList.innerHTML = '<p style="text-align: center; color: #6c757d; font-size: 0.9rem;">아직 채팅 기록이 없습니다.</p>';
+      return;
+    }
+
+    chatHistory.forEach(function(chat, index) {
+      const chatItem = document.createElement('div');
+      chatItem.className = 'chat-item';
+      chatItem.onclick = function() { loadChat(index); };
+
+      const title = chat.title || ('채팅 ' + (index + 1));
+      const preview = chat.messages.length > 0 ?
+              chat.messages[0].content.substring(0, 30) + '...' : '빈 채팅';
+      const time = new Date(chat.timestamp).toLocaleDateString('ko-KR');
+
+      chatItem.innerHTML = '<div class="chat-item-title">' + title + '</div>' +
+              '<div class="chat-item-preview">' + preview + '</div>' +
+              '<div class="chat-item-time">' + time + '</div>' +
+              '<button class="delete-chat-btn" onclick="event.stopPropagation(); deleteChat(' + index + ')">×</button>';
+
+      chatHistoryList.appendChild(chatItem);
+    });
+  }
+
+  // 채팅 불러오기
+  function loadChat(index) {
+    // 현재 채팅 저장
+    if (currentChatIndex >= 0) {
+      saveChatHistory();
+    }
+
+    currentChatIndex = index;
+    const chat = chatHistory[index];
+    currentSessionId = chat.sessionId;
+
+    // 채팅 메시지 복원
+    const thinkingHTML = '<div class="thinking-indicator" id="thinkingIndicator">' +
+            '<div class="message-avatar">🤖</div>' +
+            '<div class="thinking-content">' +
+            '<span class="thinking-text">생각하고 있습니다</span>' +
+            '<div class="thinking-dots">' +
+            '<div class="thinking-dot"></div>' +
+            '<div class="thinking-dot"></div>' +
+            '<div class="thinking-dot"></div>' +
+            '</div>' +
+            '</div>' +
+            '</div>';
+
+    chatMessages.innerHTML = thinkingHTML;
+
+    chat.messages.forEach(function(msg) {
+      addMessage(msg.type, msg.content, msg.toolUsed, msg.error, false);
+    });
+
+    // 활성 채팅 표시
+    document.querySelectorAll('.chat-item').forEach(function(item) {
+      item.classList.remove('active');
+    });
+
+    const chatItems = document.querySelectorAll('.chat-item');
+    if (chatItems[index]) {
+      chatItems[index].classList.add('active');
+    }
+
+    scrollToBottom();
+  }
+
+  // 채팅 삭제
+  function deleteChat(index) {
+    if (confirm('이 채팅을 삭제하시겠습니까?')) {
+      chatHistory.splice(index, 1);
+      localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+
+      if (currentChatIndex === index) {
+        startNewChat();
+      } else if (currentChatIndex > index) {
+        currentChatIndex--;
+      }
+
+      loadChatHistory();
+    }
+  }
+
+  // 채팅 기록 저장
+  function saveChatHistory() {
+    if (currentChatIndex >= 0) {
+      const messages = getCurrentMessages();
+      chatHistory[currentChatIndex].messages = messages;
+      chatHistory[currentChatIndex].timestamp = Date.now();
+    }
+
+    localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+  }
+
+  // 메시지 전송
+  async function sendMessage() {
+    const message = messageInput.value.trim();
+    if (!message || !isConnected) return;
+
+    // 첫 메시지인 경우 새 채팅 세션 생성
+    if (currentChatIndex === -1) {
+      const newChat = {
+        sessionId: currentSessionId,
+        title: message.substring(0, 20) + (message.length > 20 ? '...' : ''),
+        timestamp: Date.now(),
+        messages: []
+      };
+      chatHistory.unshift(newChat);
+      currentChatIndex = 0;
+    }
+
+    // 사용자 메시지 추가
+    addMessage('user', message);
+    messageInput.value = '';
+    autoResize(messageInput);
+
+    // 전송 버튼 비활성화 및 생각 표시
+    sendButton.disabled = true;
+    showThinking();
+
+    try {
+      const response = await fetch(API_BASE_URL + '/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          question: message,
+          sessionId: currentSessionId
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        // 응답 메시지 추가
+        addMessage('bot', data.response, data.toolUsed);
+
+        // 채팅 기록 저장
+        saveChatHistory();
+        loadChatHistory();
+      } else {
+        throw new Error(data.error || '서버 응답 오류');
+      }
+    } catch (error) {
+      console.error('메시지 전송 오류:', error);
+      addMessage('system', '❌ 오류가 발생했습니다: ' + error.message, null, error.message);
+    } finally {
+      // 전송 버튼 활성화 및 생각 표시 숨기기
+      sendButton.disabled = false;
+      hideThinking();
+      messageInput.focus();
+    }
+  }
+
+  // 예제 질문 전송
+  function sendExampleQuestion(question) {
+    messageInput.value = question;
+    sendMessage();
+  }
+
+  // 메시지 추가
+  function addMessage(type, content, toolUsed, error, shouldScroll) {
+    if (shouldScroll === undefined) shouldScroll = true;
+
+    // welcome 메시지 제거
+    const welcomeMessage = chatMessages.querySelector('.welcome-message');
+    if (welcomeMessage) {
+      welcomeMessage.remove();
+    }
+
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'message ' + type;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar';
+    avatar.textContent = type === 'user' ? '👤' : type === 'system' ? '⚠️' : '🤖';
+
+    const messageContent = document.createElement('div');
+    messageContent.className = 'message-content';
+    messageContent.textContent = content;
+
+    // 도구 사용 정보 추가
+    if (toolUsed) {
+      const toolInfo = document.createElement('div');
+      toolInfo.className = 'tool-info';
+      toolInfo.textContent = '🔧 사용된 도구: ' + toolUsed;
+      messageContent.appendChild(toolInfo);
+    }
+
+    // 오류 정보 추가
+    if (error) {
+      const errorInfo = document.createElement('div');
+      errorInfo.className = 'error-message';
+      errorInfo.textContent = '오류 세부정보: ' + error;
+      messageContent.appendChild(errorInfo);
+    }
+
+    const messageTime = document.createElement('div');
+    messageTime.className = 'message-time';
+    messageTime.textContent = new Date().toLocaleTimeString('ko-KR');
+
+    messageDiv.appendChild(avatar);
+    messageDiv.appendChild(messageContent);
+    messageContent.appendChild(messageTime);
+
+    // thinking indicator 앞에 삽입
+    const thinkingIndicator = document.getElementById('thinkingIndicator');
+    chatMessages.insertBefore(messageDiv, thinkingIndicator);
+
+    if (shouldScroll) {
+      scrollToBottom();
+    }
+  }
+
+  // 생각 표시 보이기
+  function showThinking() {
+    const thinkingIndicator = document.getElementById('thinkingIndicator');
+    if (thinkingIndicator) {
+      thinkingIndicator.classList.add('show');
+      scrollToBottom();
+    }
+  }
+
+  // 생각 표시 숨기기
+  function hideThinking() {
+    const thinkingIndicator = document.getElementById('thinkingIndicator');
+    if (thinkingIndicator) {
+      thinkingIndicator.classList.remove('show');
+    }
+  }
+
+  // 스크롤을 맨 아래로
+  function scrollToBottom() {
+    setTimeout(function() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }, 100);
+  }
+
+  // Enter 키 처리
+  function handleKeyDown(event) {
+    if (event.key === 'Enter') {
+      if (event.shiftKey) {
+        // Shift + Enter는 줄바꿈
+        return;
+      } else {
+        // Enter만 누르면 전송
+        event.preventDefault();
+        sendMessage();
+      }
+    }
+  }
+
+  // 텍스트 영역 자동 크기 조정
+  function autoResize(textarea) {
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+  }
+
+  // 연결 상태 주기적 확인
+  setInterval(checkConnection, 30000); // 30초마다 확인
+
+  // 페이지 떠날 때 채팅 기록 저장
+  window.addEventListener('beforeunload', function() {
+    if (currentChatIndex >= 0) {
+      saveChatHistory();
+    }
+  });
+
+  // 키보드 단축키
+  document.addEventListener('keydown', function(event) {
+    // Ctrl/Cmd + N: 새 채팅
+    if ((event.ctrlKey || event.metaKey) && event.key === 'n') {
+      event.preventDefault();
+      startNewChat();
+    }
+
+    // Escape: 입력 필드 포커스
+    if (event.key === 'Escape') {
+      messageInput.focus();
+    }
+  });
+
+  // 채팅 기록 초기화 (개발용)
+  function clearChatHistory() {
+    if (confirm('모든 채팅 기록을 삭제하시겠습니까?')) {
+      localStorage.removeItem('chatHistory');
+      chatHistory = [];
+      loadChatHistory();
+      startNewChat();
+    }
+  }
+
+  // 개발자 도구에서 사용할 수 있는 유틸리티 함수들
+  window.devTools = {
+    clearHistory: clearChatHistory,
+    exportHistory: function() { return JSON.stringify(chatHistory, null, 2); },
+    importHistory: function(data) {
+      try {
+        const imported = JSON.parse(data);
+        chatHistory = imported;
+        localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+        loadChatHistory();
+        console.log('채팅 기록을 성공적으로 가져왔습니다.');
+      } catch (error) {
+        console.error('채팅 기록 가져오기 실패:', error);
+      }
+    },
+    getConnectionStatus: function() { return isConnected; },
+    getCurrentSession: function() { return currentSessionId; }
+  };
+
+  console.log('JobMap 챗봇이 로드되었습니다.');
+  console.log('개발자 도구 명령어:');
+  console.log('- devTools.clearHistory(): 채팅 기록 초기화');
+  console.log('- devTools.exportHistory(): 채팅 기록 내보내기');
+  console.log('- devTools.importHistory(data): 채팅 기록 가져오기');
+  console.log('- devTools.getConnectionStatus(): 연결 상태 확인');
+  console.log('- devTools.getCurrentSession(): 현재 세션 ID 확인');
+</script>
+</body>
+</html>
